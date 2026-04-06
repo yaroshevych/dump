@@ -1,0 +1,15 @@
+# Binaries and build outputs
+bin/
+out/
+dump
+dump.exe
+
+# Go test and coverage artifacts
+*.test
+*.out
+coverage.txt
+coverage.out
+
+# OS/editor noise
+.DS_Store
+
