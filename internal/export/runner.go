@@ -65,6 +65,10 @@ func (r Runner) Run(cfg cli.Config) (Summary, error) {
 		ByAgent:         map[string]AgentStats{},
 		OutputRoot:      outRoot,
 	}
+	var sinceCutoff time.Time
+	if cfg.Since != nil {
+		sinceCutoff = nowFn().Add(-1 * *cfg.Since)
+	}
 
 	for _, agent := range cfg.Agents {
 		stats := AgentStats{}
@@ -106,8 +110,8 @@ func (r Runner) Run(cfg cli.Config) (Summary, error) {
 				}
 			}
 
-			if cfg.Since != nil {
-				if conv.UpdatedAt.Before(nowFn().Add(-1 * *cfg.Since)) {
+			if !sinceCutoff.IsZero() {
+				if conv.UpdatedAt.Before(sinceCutoff) {
 					stats.Skipped++
 					continue
 				}
@@ -161,6 +165,8 @@ func formatSummaryLine(summary Summary) string {
 	for _, agent := range summary.RequestedAgents {
 		stats := summary.ByAgent[agent]
 		parts = append(parts, fmt.Sprintf("%s=%d", agent, stats.Exported))
+		parts = append(parts, fmt.Sprintf("%s_skipped=%d", agent, stats.Skipped))
+		parts = append(parts, fmt.Sprintf("%s_failed=%d", agent, stats.Failed))
 	}
 	parts = append(parts, fmt.Sprintf("skipped=%d", summary.SkippedTotal))
 	parts = append(parts, fmt.Sprintf("failed=%d", summary.FailedTotal))
