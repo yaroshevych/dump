@@ -182,6 +182,8 @@ func discoverSessions(agent string) ([]agents.SessionFile, error) {
 		return agents.DiscoverClaudeSessions()
 	case "gemini":
 		return agents.DiscoverGeminiSessions()
+	case "opencode":
+		return agents.DiscoverOpencodeSessions()
 	default:
 		return nil, fmt.Errorf("unknown agent: %s", agent)
 	}
@@ -195,6 +197,8 @@ func parseConversation(agent, path string, modTime time.Time) (model.Conversatio
 		return agents.ParseClaudeConversation(path, modTime)
 	case "gemini":
 		return agents.ParseGeminiConversation(path, modTime)
+	case "opencode":
+		return agents.ParseOpencodeConversation(path, modTime)
 	default:
 		return model.Conversation{}, nil, fmt.Errorf("unknown agent: %s", agent)
 	}

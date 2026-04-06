@@ -10,9 +10,10 @@ import (
 )
 
 var allowedAgents = map[string]struct{}{
-	"codex":  {},
-	"claude": {},
-	"gemini": {},
+	"codex":    {},
+	"claude":   {},
+	"gemini":   {},
+	"opencode": {},
 }
 
 // ArgError indicates invalid command-line arguments.
@@ -60,7 +61,7 @@ func ParseArgs(args []string, stderr io.Writer) (Config, error) {
 	var limit int
 	var verbose bool
 
-	fs.Var(&agents, "agent", "agent to export (repeatable): codex|claude|gemini")
+	fs.Var(&agents, "agent", "agent to export (repeatable): codex|claude|gemini|opencode")
 	fs.StringVar(&outDir, "out", "", "output root directory")
 	fs.StringVar(&sinceRaw, "since", "", "duration filter (e.g. 24h)")
 	fs.IntVar(&limit, "limit", 50, "max conversations per agent")
