@@ -1,0 +1,39 @@
+set shell := ["zsh", "-cu"]
+
+default:
+  just --list
+
+fmt:
+  gofmt -w cmd internal
+
+test:
+  go test ./...
+
+build:
+  go build -o ./bin/dump ./cmd/dump
+
+run *args:
+  go run ./cmd/dump -- {{args}}
+
+export-codex out="./out":
+  go run ./cmd/dump -- --agent codex --out {{out}}
+
+export-claude out="./out":
+  go run ./cmd/dump -- --agent claude --out {{out}}
+
+export-gemini out="./out":
+  go run ./cmd/dump -- --agent gemini --out {{out}}
+
+export-opencode out="./out":
+  go run ./cmd/dump -- --agent opencode --out {{out}}
+
+export-all out="./out" since="" limit="50":
+  if [[ -n "{{since}}" ]]; then \
+    go run ./cmd/dump -- --agent codex --agent claude --agent gemini --agent opencode --out {{out}} --since {{since}} --limit {{limit}}; \
+  else \
+    go run ./cmd/dump -- --agent codex --agent claude --agent gemini --agent opencode --out {{out}} --limit {{limit}}; \
+  fi
+
+clean:
+  rm -rf ./bin ./out
+
