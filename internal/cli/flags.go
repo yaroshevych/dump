@@ -72,14 +72,14 @@ func ParseArgs(args []string, stderr io.Writer) (Config, error) {
 		return Config{}, &ArgError{Message: err.Error()}
 	}
 
-	if len(agents) == 0 {
-		return Config{}, &ArgError{Message: "missing required --agent (repeatable)"}
-	}
-	if strings.TrimSpace(outDir) == "" {
-		return Config{}, &ArgError{Message: "missing required --out"}
-	}
 	if limit < 1 {
 		return Config{}, &ArgError{Message: "--limit must be >= 1"}
+	}
+	if len(agents) == 0 {
+		agents = repeatedStringFlag{"all"}
+	}
+	if strings.TrimSpace(outDir) == "" {
+		outDir = "."
 	}
 
 	uniqueAgents := make([]string, 0, len(agents))
@@ -126,5 +126,5 @@ func ParseArgs(args []string, stderr io.Writer) (Config, error) {
 
 // Usage returns compact command help text.
 func Usage() string {
-	return "Usage: dump --agent <name> [--agent <name> ...] --out <dir> [--since <duration>] [--limit <n>] [--verbose]"
+	return "Usage: dump [--agent <name> ...|--agent all] [--out <dir>] [--since <duration>] [--limit <n>] [--verbose]"
 }
