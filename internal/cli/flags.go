@@ -14,6 +14,7 @@ var allowedAgents = map[string]struct{}{
 	"claude":   {},
 	"gemini":   {},
 	"opencode": {},
+	"all":      {},
 }
 
 // ArgError indicates invalid command-line arguments.
@@ -61,7 +62,7 @@ func ParseArgs(args []string, stderr io.Writer) (Config, error) {
 	var limit int
 	var verbose bool
 
-	fs.Var(&agents, "agent", "agent to export (repeatable): codex|claude|gemini|opencode")
+	fs.Var(&agents, "agent", "agent to export (repeatable): codex|claude|gemini|opencode|all")
 	fs.StringVar(&outDir, "out", "", "output root directory")
 	fs.StringVar(&sinceRaw, "since", "", "duration filter (e.g. 24h)")
 	fs.IntVar(&limit, "limit", 50, "max conversations per agent")
@@ -86,6 +87,15 @@ func ParseArgs(args []string, stderr io.Writer) (Config, error) {
 	for _, a := range agents {
 		if _, ok := allowedAgents[a]; !ok {
 			return Config{}, &ArgError{Message: fmt.Sprintf("unknown agent: %s", a)}
+		}
+		if a == "all" {
+			for _, expanded := range []string{"codex", "claude", "gemini", "opencode"} {
+				if !seen[expanded] {
+					seen[expanded] = true
+					uniqueAgents = append(uniqueAgents, expanded)
+				}
+			}
+			continue
 		}
 		if !seen[a] {
 			seen[a] = true
