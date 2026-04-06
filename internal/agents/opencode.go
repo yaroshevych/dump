@@ -2,6 +2,7 @@ package agents
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -54,8 +55,10 @@ func ParseOpencodeConversation(path string, modTime time.Time) (model.Conversati
 	if t, ok := parseOpencodeUnixMS(session, "time", "updated"); ok && t.After(conv.UpdatedAt) {
 		conv.UpdatedAt = t
 	}
+	sessionTitle := strings.TrimSpace(anyToString(session["title"]))
 
-	msgDir := filepath.Join(opencodeStorageRootFromSessionPath(path), "message", sessionID)
+	storageRoot := opencodeStorageRootFromSessionPath(path)
+	msgDir := filepath.Join(storageRoot, "message", sessionID)
 	msgEntries, _ := os.ReadDir(msgDir)
 	type msgFile struct {
 		path string
@@ -138,6 +141,23 @@ func ParseOpencodeConversation(path string, modTime time.Time) (model.Conversati
 		return ti.Before(*tj)
 	})
 	conv.Messages = parsed
+	if files := readOpencodeTouchedFiles(storageRoot, sessionID); len(files) > 0 {
+		ts := conv.UpdatedAt
+		conv.Messages = append([]model.Message{{
+			Timestamp: &ts,
+			Role:      "system",
+			RawType:   "session_diff",
+			Text:      formatOpencodeTouchedFiles(files),
+		}}, conv.Messages...)
+	}
+	if sessionTitle != "" && !hasSubstantialOpencodeText(parsed) {
+		conv.Messages = append([]model.Message{{
+			Timestamp: conv.StartedAt,
+			Role:      "user",
+			RawType:   "session_title",
+			Text:      sessionTitle,
+		}}, conv.Messages...)
+	}
 
 	if len(conv.Messages) == 0 {
 		warnings = append(warnings, "no messages extracted")
@@ -225,4 +245,72 @@ func formatOpencodeModel(modelID, providerID string) string {
 		return modelID
 	}
 	return providerID + "/" + modelID
+}
+
+type opencodeTouchedFile struct {
+	File      string `json:"file"`
+	Additions int64  `json:"additions"`
+	Deletions int64  `json:"deletions"`
+}
+
+func readOpencodeTouchedFiles(storageRoot, sessionID string) []opencodeTouchedFile {
+	if storageRoot == "" || sessionID == "" {
+		return nil
+	}
+	path := filepath.Join(storageRoot, "session_diff", sessionID+".json")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	var files []opencodeTouchedFile
+	if err := json.Unmarshal(data, &files); err != nil {
+		return nil
+	}
+	out := make([]opencodeTouchedFile, 0, len(files))
+	for _, f := range files {
+		f.File = strings.TrimSpace(f.File)
+		if f.File == "" {
+			continue
+		}
+		out = append(out, f)
+	}
+	return out
+}
+
+func formatOpencodeTouchedFiles(files []opencodeTouchedFile) string {
+	if len(files) == 0 {
+		return ""
+	}
+	max := len(files)
+	if max > 80 {
+		max = 80
+	}
+	lines := make([]string, 0, max+2)
+	lines = append(lines, "Touched files:")
+	for i := 0; i < max; i++ {
+		f := files[i]
+		if f.Additions != 0 || f.Deletions != 0 {
+			lines = append(lines, fmt.Sprintf("- %s (+%d/-%d)", f.File, f.Additions, f.Deletions))
+			continue
+		}
+		lines = append(lines, "- "+f.File)
+	}
+	if len(files) > max {
+		lines = append(lines, fmt.Sprintf("- ... and %d more files", len(files)-max))
+	}
+	return strings.Join(lines, "\n")
+}
+
+func hasSubstantialOpencodeText(messages []model.Message) bool {
+	for _, m := range messages {
+		text := strings.TrimSpace(m.Text)
+		if text == "" {
+			continue
+		}
+		if strings.HasPrefix(text, "metadata only (no ") {
+			continue
+		}
+		return true
+	}
+	return false
 }
