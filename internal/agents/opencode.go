@@ -199,6 +199,7 @@ func parseOpencodeUnixMS(obj map[string]any, topKey, nestedKey string) (time.Tim
 }
 
 func extractOpencodeMessageText(m map[string]any) string {
+	role := strings.TrimSpace(anyToString(m["role"]))
 	if summary, ok := m["summary"].(map[string]any); ok {
 		if title := strings.TrimSpace(anyToString(summary["title"])); title != "" {
 			return title
@@ -210,11 +211,11 @@ func extractOpencodeMessageText(m map[string]any) string {
 	if s := strings.TrimSpace(flattenText(m["text"])); s != "" {
 		return s
 	}
-	if role := strings.TrimSpace(anyToString(m["role"])); role != "" {
+	if role != "" {
 		if finish := strings.TrimSpace(anyToString(m["finish"])); finish != "" {
-			return role + " response (" + finish + ")"
+			return "metadata only (no " + role + " text in local storage); finish=" + finish
 		}
-		return role + " message"
+		return "metadata only (no " + role + " text in local storage)"
 	}
 	return ""
 }

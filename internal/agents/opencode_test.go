@@ -91,7 +91,7 @@ func TestParseOpencodeConversation(t *testing.T) {
 	if conv.Messages[0].Role != "user" || conv.Messages[0].Text != "Please update the docs" {
 		t.Fatalf("unexpected first message: %#v", conv.Messages[0])
 	}
-	if conv.Messages[1].Role != "assistant" || conv.Messages[1].Text != "assistant response (stop)" {
+	if conv.Messages[1].Role != "assistant" || conv.Messages[1].Text != "metadata only (no assistant text in local storage); finish=stop" {
 		t.Fatalf("unexpected second message: %#v", conv.Messages[1])
 	}
 }
